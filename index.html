@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP vs HTTPS — Guia Interativo</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+ 
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --text: #f0f4ff;
+    --muted: #8892a4;
+    --http-color: #ff6b6b;
+    --https-color: #00d4aa;
+    --accent: #4f8ef7;
+    --border: rgba(255,255,255,0.08);
+    --card-bg: rgba(255,255,255,0.04);
+  }
+ 
+  html { scroll-behavior: smooth; }
+ 
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    overflow-x: hidden;
+  }
+ 
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 2rem;
+    background: rgba(10,14,26,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.5px; }
+  .nav-logo span { color: var(--https-color); }
+  .nav-links { display: flex; gap: 1.5rem; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: 0.85rem;
+    font-family: 'Space Mono', monospace;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+ 
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; text-align: center;
+    padding: 6rem 2rem 4rem;
+    position: relative; overflow: hidden;
+  }
+  .hero-grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(79,142,247,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,247,0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  .hero-glow {
+    position: absolute; width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,170,0.08) 0%, transparent 70%);
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+    pointer-events: none;
+  }
+  .badge {
+    font-family: 'Space Mono', monospace; font-size: 0.75rem;
+    padding: 0.35rem 1rem; border-radius: 999px;
+    border: 1px solid var(--https-color);
+    color: var(--https-color); margin-bottom: 1.5rem;
+    display: inline-block;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero h1 {
+    font-size: clamp(2.8rem, 8vw, 6rem);
+    font-weight: 800; line-height: 1.05;
+    letter-spacing: -2px;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .hero h1 .http { color: var(--http-color); }
+  .hero h1 .https { color: var(--https-color); }
+  .hero-sub {
+    margin-top: 1.2rem; font-size: 1.1rem; color: var(--muted);
+    max-width: 520px; line-height: 1.7;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .hero-cta {
+    margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .btn {
+    padding: 0.75rem 1.8rem; border-radius: 8px; border: none;
+    font-family: 'Space Mono', monospace; font-size: 0.85rem;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary { background: var(--https-color); color: #000; font-weight: 700; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,212,170,0.3); }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--card-bg); }
+ 
+  /* SECTIONS */
+  section { padding: 5rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .section-label {
+    font-family: 'Space Mono', monospace; font-size: 0.72rem;
+    color: var(--accent); letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+  h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -1px; }
+  .section-desc { color: var(--muted); margin-top: 0.8rem; max-width: 540px; line-height: 1.7; }
+ 
+  /* WHAT IS SECTION */
+  .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2.5rem; }
+  .card {
+    background: var(--card-bg); border-radius: 16px; padding: 2rem;
+    border: 1px solid var(--border); position: relative; overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .card:hover { transform: translateY(-4px); }
+  .card.http-card { border-top: 3px solid var(--http-color); }
+  .card.https-card { border-top: 3px solid var(--https-color); }
+  .card-tag {
+    font-family: 'Space Mono', monospace; font-size: 0.75rem;
+    padding: 0.25rem 0.75rem; border-radius: 999px;
+    display: inline-block; margin-bottom: 1rem;
+  }
+  .http-tag { background: rgba(255,107,107,0.15); color: var(--http-color); }
+  .https-tag { background: rgba(0,212,170,0.15); color: var(--https-color); }
+  .card h3 { font-size: 1.5rem; margin-bottom: 0.8rem; }
+  .card p { color: var(--muted); line-height: 1.7; font-size: 0.95rem; }
+  .card-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+ 
+  /* FLOW ANIMATION */
+  .flow-section { background: var(--bg2); border-radius: 24px; padding: 3rem 2rem; margin: 3rem 0; }
+  .flow-title { text-align: center; margin-bottom: 2rem; }
+  .flow-tabs { display: flex; gap: 0.5rem; justify-content: center; margin-bottom: 2rem; }
+  .flow-tab {
+    padding: 0.6rem 1.5rem; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-family: 'Space Mono', monospace;
+    font-size: 0.82rem; cursor: pointer; transition: all 0.2s;
+  }
+  .flow-tab.active-http { background: rgba(255,107,107,0.15); color: var(--http-color); border-color: var(--http-color); }
+  .flow-tab.active-https { background: rgba(0,212,170,0.15); color: var(--https-color); border-color: var(--https-color); }
+  .flow-canvas { width: 100%; height: 320px; display: block; }
+ 
+  /* COMPARISON TABLE */
+  .comp-table { width: 100%; border-collapse: collapse; margin-top: 2rem; }
+  .comp-table th {
+    padding: 1rem; font-family: 'Space Mono', monospace; font-size: 0.8rem;
+    letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--border);
+    text-align: left;
+  }
+  .comp-table th.http-h { color: var(--http-color); }
+  .comp-table th.https-h { color: var(--https-color); }
+  .comp-table td {
+    padding: 1rem; font-size: 0.9rem; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .comp-table td:first-child { color: var(--text); font-weight: 700; }
+  .comp-table tr:hover td { background: var(--card-bg); }
+  .tag-bad { color: var(--http-color); }
+  .tag-good { color: var(--https-color); }
+ 
+  /* HANDSHAKE INTERACTIVE */
+  .handshake-container {
+    background: var(--bg2); border-radius: 24px; padding: 3rem;
+    margin-top: 2.5rem; border: 1px solid var(--border);
+  }
+  .handshake-steps { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
+  .hs-step {
+    display: flex; align-items: flex-start; gap: 1rem;
+    padding: 1.2rem 1.5rem; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card-bg);
+    cursor: pointer; transition: all 0.3s; opacity: 0.5;
+  }
+  .hs-step.active { opacity: 1; border-color: var(--https-color); background: rgba(0,212,170,0.06); }
+  .hs-step.done { opacity: 0.8; border-color: rgba(0,212,170,0.3); }
+  .hs-num {
+    width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Mono', monospace; font-size: 0.8rem; flex-shrink: 0;
+    transition: all 0.3s;
+  }
+  .hs-step.active .hs-num { border-color: var(--https-color); color: var(--https-color); }
+  .hs-step.done .hs-num { border-color: var(--https-color); background: var(--https-color); color: #000; }
+  .hs-content h4 { font-size: 0.95rem; margin-bottom: 0.25rem; }
+  .hs-content p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+  .hs-controls { display: flex; gap: 1rem; margin-top: 1.5rem; }
+ 
+  /* QUIZ */
+  .quiz-container {
+    background: var(--bg2); border-radius: 24px; padding: 3rem;
+    margin-top: 2.5rem; border: 1px solid var(--border);
+  }
+  .quiz-q { font-size: 1.15rem; font-weight: 700; margin-bottom: 1.5rem; line-height: 1.5; }
+  .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .quiz-opt {
+    padding: 1rem 1.2rem; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card-bg); cursor: pointer; font-size: 0.9rem;
+    transition: all 0.2s; text-align: left; color: var(--text);
+    font-family: 'Syne', sans-serif;
+  }
+  .quiz-opt:hover:not(:disabled) { border-color: var(--accent); background: rgba(79,142,247,0.08); }
+  .quiz-opt.correct { border-color: var(--https-color); background: rgba(0,212,170,0.12); color: var(--https-color); }
+  .quiz-opt.wrong { border-color: var(--http-color); background: rgba(255,107,107,0.12); color: var(--http-color); }
+  .quiz-feedback { margin-top: 1.2rem; padding: 1rem; border-radius: 10px; font-size: 0.9rem; line-height: 1.6; }
+  .quiz-feedback.good { background: rgba(0,212,170,0.1); color: var(--https-color); }
+  .quiz-feedback.bad { background: rgba(255,107,107,0.1); color: var(--http-color); }
+  .quiz-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 1.5rem; }
+  .quiz-progress { font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+  .score-badge { font-family: 'Space Mono', monospace; font-size: 0.85rem; color: var(--https-color); }
+ 
+  /* STATS */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-top: 2rem; }
+  .stat-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 16px; padding: 2rem; text-align: center;
+  }
+  .stat-num { font-size: 2.8rem; font-weight: 800; color: var(--https-color); line-height: 1; }
+  .stat-label { color: var(--muted); font-size: 0.9rem; margin-top: 0.5rem; }
+ 
+  /* FOOTER */
+  footer {
+    text-align: center; padding: 3rem 2rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 0.85rem;
+    font-family: 'Space Mono', monospace;
+  }
+ 
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .pulse { animation: pulse 2s ease infinite; }
+ 
+  /* PACKET ANIMATION */
+  .packet-demo {
+    position: relative; background: var(--bg3);
+    border-radius: 16px; padding: 2rem; margin-top: 1.5rem;
+    border: 1px solid var(--border); overflow: hidden;
+    height: 200px;
+  }
+  .server-box {
+    position: absolute; width: 90px; height: 70px;
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 10px; display: flex; align-items: center;
+    justify-content: center; flex-direction: column; gap: 4px;
+  }
+  .server-label { font-size: 0.7rem; font-family: 'Space Mono', monospace; color: var(--muted); }
+  .server-icon { font-size: 1.8rem; }
+  .server-left { left: 2rem; top: 50%; transform: translateY(-50%); }
+  .server-right { right: 2rem; top: 50%; transform: translateY(-50%); }
+  .wire {
+    position: absolute; top: 50%; left: 130px; right: 130px;
+    height: 2px; background: var(--border);
+    transform: translateY(-50%);
+  }
+  .packet {
+    position: absolute; top: 50%; left: 130px;
+    width: 40px; height: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.6rem; font-family: 'Space Mono', monospace;
+    transform: translateY(-50%);
+    transition: none;
+  }
+  .packet-http { background: var(--http-color); color: #000; }
+  .packet-https { background: var(--https-color); color: #000; }
+  .status-msg {
+    position: absolute; bottom: 1rem; left: 50%; transform: translateX(-50%);
+    font-size: 0.8rem; font-family: 'Space Mono', monospace;
+    color: var(--muted); white-space: nowrap;
+  }
+ 
+  @media (max-width: 700px) {
+    .cards-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr; }
+    .quiz-options { grid-template-columns: 1fr; }
+    nav { padding: 1rem; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+ 
+<nav>
+  <div class="nav-logo">HTTP<span>S</span> Guide</div>
+  <div class="nav-links">
+    <a href="#o-que-e">O que é</a>
+    <a href="#como-funciona">Como funciona</a>
+    <a href="#comparacao">Comparação</a>
+    <a href="#quiz">Quiz</a>
+  </div>
+</nav>
+ 
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <span class="badge">🔐 Segurança na Web</span>
+  <h1><span class="http">HTTP</span> vs <span class="https">HTTPS</span></h1>
+  <p class="hero-sub">Entenda a diferença entre o protocolo inseguro e o protocolo seguro que protege suas comunicações na internet.</p>
+  <div class="hero-cta">
+    <a href="#o-que-e" class="btn btn-primary">Começar a aprender</a>
+    <a href="#quiz" class="btn btn-secondary">Ir para o Quiz →</a>
+  </div>
+</div>
+ 
+<!-- O QUE É -->
+<section id="o-que-e">
+  <div class="section-label">// 01 — Conceitos básicos</div>
+  <h2>O que é cada um?</h2>
+  <p class="section-desc">Dois protocolos, dois mundos. Veja a diferença fundamental entre HTTP e HTTPS.</p>
+  <div class="cards-grid">
+    <div class="card http-card">
+      <div class="card-icon">🌐</div>
+      <span class="card-tag http-tag">HTTP</span>
+      <h3>HyperText Transfer Protocol</h3>
+      <p>Protocolo de transferência de hipertexto criado em 1991. Permite a comunicação entre navegador e servidor, mas os dados trafegam em <strong style="color:var(--http-color)">texto puro</strong>, sem criptografia. Qualquer pessoa na rede pode interceptar e ler os dados.</p>
+    </div>
+    <div class="card https-card">
+      <div class="card-icon">🔒</div>
+      <span class="card-tag https-tag">HTTPS</span>
+      <h3>HTTP + Secure (SSL/TLS)</h3>
+      <p>Versão segura do HTTP, criada em 1994 pela Netscape. Usa criptografia <strong style="color:var(--https-color)">SSL/TLS</strong> para proteger todos os dados transmitidos. Mesmo que interceptados, os dados aparecem como sequências ilegíveis de caracteres.</p>
+    </div>
+  </div>
+</section>
+ 
+<!-- DEMO ANIMADA -->
+<div style="max-width:1100px;margin:0 auto;padding:0 2rem;">
+  <div id="o-que-e" class="flow-section">
+    <div class="flow-title">
+      <div class="section-label">// DEMONSTRAÇÃO INTERATIVA</div>
+      <h2 style="font-size:1.6rem">Veja o dado trafegando</h2>
+    </div>
+    <div class="flow-tabs">
+      <button class="flow-tab active-http" onclick="setDemo('http')">HTTP — Sem criptografia</button>
+      <button class="flow-tab" id="tab-https" onclick="setDemo('https')">HTTPS — Com criptografia</button>
+    </div>
+    <div class="packet-demo" id="packetDemo">
+      <div class="server-box server-left"><div class="server-icon">🖥️</div><div class="server-label">Navegador</div></div>
+      <div class="wire"></div>
+      <div class="server-box server-right"><div class="server-icon">🖧</div><div class="server-label">Servidor</div></div>
+      <div class="packet packet-http" id="packet">DATA</div>
+      <div class="status-msg" id="statusMsg">⚠️ Dados visíveis: "senha123" — qualquer um pode ler!</div>
+    </div>
+    <div style="display:flex;gap:1rem;margin-top:1rem;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="animatePacket()" style="background:var(--accent)">▶ Enviar pacote</button>
+      <div id="interceptMsg" style="display:flex;align-items:center;gap:0.5rem;font-family:'Space Mono',monospace;font-size:0.82rem;color:var(--muted)"></div>
+    </div>
+  </div>
+</div>
+ 
+<!-- COMO FUNCIONA -->
+<section id="como-funciona">
+  <div class="section-label">// 02 — Protocolo TLS</div>
+  <h2>O Handshake HTTPS</h2>
+  <p class="section-desc">Antes de qualquer dado ser enviado, navegador e servidor fazem um "aperto de mão" para estabelecer uma conexão segura.</p>
+  <div class="handshake-container">
+    <div class="handshake-steps" id="handshakeSteps">
+      <div class="hs-step active" data-step="0">
+        <div class="hs-num">1</div>
+        <div class="hs-content">
+          <h4>Client Hello 👋</h4>
+          <p>O navegador envia uma mensagem ao servidor dizendo: "Olá! Suporto estes algoritmos de criptografia: AES-256, ChaCha20..." e apresenta um número aleatório.</p>
+        </div>
+      </div>
+      <div class="hs-step" data-step="1">
+        <div class="hs-num">2</div>
+        <div class="hs-content">
+          <h4>Server Hello + Certificado 📜</h4>
+          <p>O servidor responde escolhendo o algoritmo, envia seu certificado digital (emitido por uma Autoridade Certificadora confiável) contendo sua chave pública.</p>
+        </div>
+      </div>
+      <div class="hs-step" data-step="2">
+        <div class="hs-num">3</div>
+        <div class="hs-content">
+          <h4>Verificação do Certificado ✅</h4>
+          <p>O navegador verifica se o certificado é válido e confiável. Checa a data de validade, o domínio e se foi assinado por uma CA reconhecida.</p>
+        </div>
+      </div>
+      <div class="hs-step" data-step="3">
+        <div class="hs-num">4</div>
+        <div class="hs-content">
+          <h4>Troca de Chave Secreta 🔑</h4>
+          <p>Usando a chave pública do servidor, o navegador cria e envia uma "chave de sessão" temporária criptografada — só o servidor consegue descriptografar.</p>
+        </div>
+      </div>
+      <div class="hs-step" data-step="4">
+        <div class="hs-num">5</div>
+        <div class="hs-content">
+          <h4>Conexão Segura Estabelecida 🔐</h4>
+          <p>Ambos confirmam a chave de sessão. A partir deste momento, toda comunicação é criptografada simetricamente com AES-256. Conexão protegida!</p>
+        </div>
+      </div>
+    </div>
+    <div class="hs-controls">
+      <button class="btn btn-secondary" onclick="prevStep()">← Anterior</button>
+      <button class="btn btn-primary" onclick="nextStep()" style="background:var(--https-color);color:#000">Próximo →</button>
+      <span style="margin-left:auto;font-family:'Space Mono',monospace;font-size:0.82rem;color:var(--muted)" id="stepCounter">Passo 1 de 5</span>
+    </div>
+  </div>
+</section>
+ 
+<!-- COMPARAÇÃO -->
+<section id="comparacao">
+  <div class="section-label">// 03 — Diferenças</div>
+  <h2>Comparação direta</h2>
+  <p class="section-desc">Uma visão completa das diferenças técnicas e práticas entre HTTP e HTTPS.</p>
+  <table class="comp-table">
+    <thead>
+      <tr>
+        <th>Característica</th>
+        <th class="http-h">HTTP</th>
+        <th class="https-h">HTTPS</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Porta padrão</td><td class="tag-bad">80</td><td class="tag-good">443</td></tr>
+      <tr><td>Criptografia</td><td class="tag-bad">❌ Nenhuma</td><td class="tag-good">✅ SSL/TLS</td></tr>
+      <tr><td>Certificado digital</td><td class="tag-bad">❌ Não necessário</td><td class="tag-good">✅ Obrigatório</td></tr>
+      <tr><td>Autenticação</td><td class="tag-bad">❌ Não verifica</td><td class="tag-good">✅ Verifica identidade</td></tr>
+      <tr><td>SEO (Google)</td><td class="tag-bad">⬇ Penalizado</td><td class="tag-good">⬆ Favorecido</td></tr>
+      <tr><td>Performance (HTTP/2)</td><td class="tag-bad">❌ Não suporta</td><td class="tag-good">✅ HTTP/2 e HTTP/3</td></tr>
+      <tr><td>Indicador no browser</td><td class="tag-bad">⚠️ "Não seguro"</td><td class="tag-good">🔒 Cadeado verde</td></tr>
+      <tr><td>Velocidade</td><td style="color:var(--muted)">Marginal vantagem</td><td class="tag-good">Igual (HTTP/2 mais rápido)</td></tr>
+      <tr><td>Custo</td><td style="color:var(--muted)">Grátis</td><td class="tag-good">Let's Encrypt = grátis!</td></tr>
+      <tr><td>Integridade dos dados</td><td class="tag-bad">❌ Pode ser alterado</td><td class="tag-good">✅ Garantida pelo hash</td></tr>
+    </tbody>
+  </table>
+</section>
+ 
+<!-- STATS -->
+<section style="padding:3rem 2rem;max-width:1100px;margin:0 auto">
+  <div class="section-label">// 04 — Em números</div>
+  <h2>HTTPS no mundo hoje</h2>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num" id="statA">0%</div>
+      <div class="stat-label">dos sites do Google são acessados via HTTPS</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statB">0%</div>
+      <div class="stat-label">dos top 1 milhão de sites usa HTTPS por padrão</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num" id="statC">0M</div>
+      <div class="stat-label">certificados ativos emitidos pelo Let's Encrypt</div>
+    </div>
+  </div>
+</section>
+ 
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-label">// 05 — Teste seus conhecimentos</div>
+  <h2>Quiz interativo</h2>
+  <p class="section-desc">Responda as perguntas e veja o quanto você aprendeu sobre HTTP e HTTPS.</p>
+  <div class="quiz-container" id="quizContainer">
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="quiz-options" id="quizOpts"></div>
+    <div class="quiz-feedback" id="quizFeedback" style="display:none"></div>
+    <div class="quiz-nav">
+      <span class="quiz-progress" id="quizProgress">Pergunta 1 de 6</span>
+      <span class="score-badge" id="scoreDisplay">Pontos: 0</span>
+    </div>
+  </div>
+</section>
+ 
+<footer>
+  <p>Feito com 🔐 para aprender sobre segurança web</p>
+  <p style="margin-top:0.5rem">HTTP vs HTTPS — Guia Interativo</p>
+  <p style="margin-top:0.8rem;color:var(--https-color)">✨ Feito por Lucas, João G e Rafael</p>
+</footer>
+ 
+<script>
+/* ---- DEMO ANIMAÇÃO ---- */
+let currentMode = 'http';
+let animating = false;
+ 
+function setDemo(mode) {
+  currentMode = mode;
+  const tabHttp = document.querySelector('.flow-tab:first-child');
+  const tabHttps = document.getElementById('tab-https');
+  tabHttp.className = 'flow-tab' + (mode === 'http' ? ' active-http' : '');
+  tabHttps.className = 'flow-tab' + (mode === 'https' ? ' active-https' : '');
+  const packet = document.getElementById('packet');
+  const status = document.getElementById('statusMsg');
+  if (mode === 'http') {
+    packet.className = 'packet packet-http';
+    packet.textContent = 'DATA';
+    status.textContent = '⚠️ Dados visíveis: "senha123" — qualquer um pode ler!';
+    status.style.color = 'var(--http-color)';
+  } else {
+    packet.className = 'packet packet-https';
+    packet.textContent = '🔒';
+    status.textContent = '✅ Dados criptografados: "X9#mK2@pQ!" — ilegível para interceptadores';
+    status.style.color = 'var(--https-color)';
+  }
+  document.getElementById('interceptMsg').innerHTML = '';
+}
+ 
+function animatePacket() {
+  if (animating) return;
+  animating = true;
+  const packet = document.getElementById('packet');
+  const demo = document.getElementById('packetDemo');
+  const wire = demo.querySelector('.wire');
+  const wireWidth = wire.offsetWidth;
+  const startX = 130;
+  const endX = startX + wireWidth - 40;
+  let pos = startX;
+  packet.style.left = startX + 'px';
+  packet.style.display = 'flex';
+  const intercept = document.getElementById('interceptMsg');
+  intercept.innerHTML = '';
+  const step = 4;
+  const interval = setInterval(() => {
+    pos += step;
+    packet.style.left = pos + 'px';
+    if (pos >= endX / 2 - 20 && pos <= endX / 2 + 20 && currentMode === 'http') {
+      intercept.innerHTML = '👁️ <span style="color:var(--http-color)">Interceptado! Lendo: "senha123"</span>';
+    }
+    if (pos >= endX) {
+      clearInterval(interval);
+      packet.style.left = startX + 'px';
+      animating = false;
+      if (currentMode === 'https') {
+        intercept.innerHTML = '🔒 <span style="color:var(--https-color)">Seguro! Dado chegou intacto e criptografado.</span>';
+      }
+    }
+  }, 10);
+}
+ 
+/* ---- HANDSHAKE ---- */
+let currentStep = 0;
+const steps = document.querySelectorAll('.hs-step');
+ 
+function updateSteps() {
+  steps.forEach((s, i) => {
+    s.className = 'hs-step';
+    if (i < currentStep) s.classList.add('done');
+    if (i === currentStep) s.classList.add('active');
+  });
+  document.getElementById('stepCounter').textContent = `Passo ${currentStep + 1} de ${steps.length}`;
+}
+ 
+function nextStep() {
+  if (currentStep < steps.length - 1) { currentStep++; updateSteps(); }
+}
+function prevStep() {
+  if (currentStep > 0) { currentStep--; updateSteps(); }
+}
+ 
+/* ---- COUNTER ANIMATION ---- */
+function animateCounter(el, target, suffix, duration) {
+  let start = 0; const step = target / (duration / 16);
+  const timer = setInterval(() => {
+    start = Math.min(start + step, target);
+    el.textContent = Math.round(start) + suffix;
+    if (start >= target) clearInterval(timer);
+  }, 16);
+}
+ 
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      animateCounter(document.getElementById('statA'), 95, '%', 1500);
+      animateCounter(document.getElementById('statB'), 78, '%', 1500);
+      animateCounter(document.getElementById('statC'), 450, 'M', 1800);
+      observer.disconnect();
+    }
+  });
+}, { threshold: 0.3 });
+observer.observe(document.querySelector('.stats-row'));
+ 
+/* ---- QUIZ ---- */
+const questions = [
+  {
+    q: "Qual porta padrão o HTTPS utiliza?",
+    opts: ["80", "8080", "443", "22"],
+    correct: 2,
+    fb: "✅ HTTPS usa a porta 443, enquanto HTTP usa a porta 80. O SSL/TLS opera nessa porta para estabelecer conexões seguras."
+  },
+  {
+    q: "O que significa SSL/TLS no contexto do HTTPS?",
+    opts: [
+      "Simple Secure Layer / Transfer Link Security",
+      "Secure Sockets Layer / Transport Layer Security",
+      "System Socket Layer / Trusted Link System",
+      "Standard Safety Layer / Transport Limit Security"
+    ],
+    correct: 1,
+    fb: "✅ SSL (Secure Sockets Layer) é o precursor do TLS (Transport Layer Security). O TLS é a versão atual e mais segura do protocolo."
+  },
+  {
+    q: "O que acontece com dados enviados via HTTP se um atacante interceptar a conexão?",
+    opts: [
+      "Os dados ficam protegidos automaticamente",
+      "O servidor bloqueia o atacante",
+      "Os dados ficam visíveis em texto puro",
+      "O navegador avisa e bloqueia o envio"
+    ],
+    correct: 2,
+    fb: "⚠️ Exato! Com HTTP, os dados trafegam sem criptografia. Um ataque chamado 'Man-in-the-Middle' permite que atacantes leiam senhas, mensagens e dados pessoais."
+  },
+  {
+    q: "O que é um Certificado Digital no HTTPS?",
+    opts: [
+      "Um arquivo que armazena senhas",
+      "Um documento que comprova a identidade do servidor e contém a chave pública",
+      "Um plugin do navegador para segurança",
+      "Um backup dos dados do site"
+    ],
+    correct: 1,
+    fb: "✅ O certificado digital é emitido por uma Autoridade Certificadora (CA) confiável e contém a chave pública do servidor, permitindo a criptografia assimétrica."
+  },
+  {
+    q: "O Let's Encrypt é relevante porque:",
+    opts: [
+      "É o único jeito de obter HTTPS",
+      "Oferece certificados SSL/TLS gratuitos e automatizados",
+      "É um navegador seguro para HTTPS",
+      "Cria sites HTTPS automaticamente"
+    ],
+    correct: 1,
+    fb: "✅ Let's Encrypt revolucionou a web ao oferecer certificados TLS gratuitos e automatizados, removendo a barreira de custo para adoção do HTTPS."
+  },
+  {
+    q: "Por que o Google favorece sites HTTPS no ranking de busca?",
+    opts: [
+      "Porque HTTPS é mais fácil de indexar",
+      "Porque HTTPS é mais rápido que HTTP",
+      "Porque HTTPS protege os usuários e melhora a confiança",
+      "Porque foi uma decisão aleatória do Google"
+    ],
+    correct: 2,
+    fb: "✅ Desde 2014, o Google usa HTTPS como sinal de ranking. Sites seguros são preferidos porque protegem os dados dos usuários, alinhando-se com a missão de segurança da empresa."
+  }
+];
+ 
+let qIndex = 0, score = 0, answered = false;
+ 
+function loadQuestion() {
+  const q = questions[qIndex];
+  document.getElementById('quizQ').textContent = q.q;
+  const opts = document.getElementById('quizOpts');
+  opts.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.textContent = o;
+    btn.onclick = () => answer(i);
+    opts.appendChild(btn);
+  });
+  document.getElementById('quizFeedback').style.display = 'none';
+  document.getElementById('quizProgress').textContent = `Pergunta ${qIndex + 1} de ${questions.length}`;
+  document.getElementById('scoreDisplay').textContent = `Pontos: ${score}`;
+  answered = false;
+}
+ 
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[qIndex];
+  const opts = document.querySelectorAll('.quiz-opt');
+  opts.forEach(o => o.disabled = true);
+  opts[q.correct].classList.add('correct');
+  if (i !== q.correct) { opts[i].classList.add('wrong'); }
+  else { score++; document.getElementById('scoreDisplay').textContent = `Pontos: ${score}`; }
+  const fb = document.getElementById('quizFeedback');
+  fb.style.display = 'block';
+  fb.className = 'quiz-feedback ' + (i === q.correct ? 'good' : 'bad');
+  fb.textContent = q.fb;
+  setTimeout(() => {
+    qIndex++;
+    if (qIndex < questions.length) { loadQuestion(); }
+    else { showResult(); }
+  }, 2200);
+}
+ 
+function showResult() {
+  const pct = Math.round((score / questions.length) * 100);
+  document.getElementById('quizContainer').innerHTML = `
+    <div style="text-align:center;padding:2rem">
+      <div style="font-size:4rem;margin-bottom:1rem">${pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '📚'}</div>
+      <h3 style="font-size:2rem;margin-bottom:0.5rem">${score}/${questions.length} pontos</h3>
+      <p style="color:var(--muted);margin-bottom:0.5rem">${pct}% de aproveitamento</p>
+      <p style="color:var(--https-color);margin-bottom:2rem;font-family:'Space Mono',monospace;font-size:0.9rem">
+        ${pct >= 80 ? '🔐 Expert em segurança web!' : pct >= 50 ? '📖 Bom! Continue estudando.' : '🚀 Revise o conteúdo acima!'}
+      </p>
+      <button class="btn btn-primary" onclick="restartQuiz()" style="background:var(--https-color);color:#000">Tentar novamente</button>
+    </div>
+  `;
+}
+ 
+function restartQuiz() {
+  qIndex = 0; score = 0;
+  document.getElementById('quizContainer').innerHTML = `
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="quiz-options" id="quizOpts"></div>
+    <div class="quiz-feedback" id="quizFeedback" style="display:none"></div>
+    <div class="quiz-nav">
+      <span class="quiz-progress" id="quizProgress"></span>
+      <span class="score-badge" id="scoreDisplay">Pontos: 0</span>
+    </div>
+  `;
+  loadQuestion();
+}
+ 
+loadQuestion();
+</script>
+</body>
+</html>
